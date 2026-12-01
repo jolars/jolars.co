@@ -1,0 +1,39 @@
+---
+title: "Metewand: Reproducible Computational Benchmarks Across Languages"
+description: >
+  A framework and command-line tool that compares the speed and accuracy of
+  computational methods written in different languages.
+author:
+  - Johan Larsson
+abstract: >
+  Metewand runs computational benchmarks across programming languages.
+  Researchers choose the methods and datasets and provide an independent
+  evaluator to assess each result. The runner isolates methods in separate
+  processes and records timing, evaluation scores, failures, and the inputs,
+  code, and settings behind each measurement. This lets researchers compare
+  speed and accuracy in applications such as numerical optimization and
+  statistical estimation. The command-line tool supports Linux, macOS, and
+  Windows, and companion packages help researchers write benchmarks in Python
+  and R. Metewand is available under the MIT or Apache 2.0 license.
+date: 2026-11-30
+url: https://metewand.org
+citation:
+  author:
+    - family: Larsson
+      given: Johan
+  DOI: 10.48550/arXiv.2611.40969
+  URL: https://arxiv.org/abs/2611.40969
+  issued: 2026-11-30
+  number: arXiv:2611.40969
+  publisher: arXiv
+  title: "Metewand: Reproducible Computational Benchmarks Across Languages"
+  type: article
+pdf: https://arxiv.org/pdf/2611.40969
+doi: 10.48550/arXiv.2611.40969
+arxiv: "2611.40969"
+github: jolars/metewand
+categories:
+  - Benchmarking
+  - Reproducibility
+  - Software
+---
