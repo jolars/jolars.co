@@ -5,6 +5,7 @@ description: >
   Gisette shows why it matters which version of a dataset you use.
 date: 2026-12-15
 draft: true
+engine: knitr
 categories:
   - software
   - julia
@@ -14,6 +15,37 @@ categories:
 image: ../../software/datamonger/logo.png
 image-alt: A datamonger carrying a box of data
 ---
+
+```{r}
+#| label: setup
+#| include: false
+
+Sys.setenv(DATAMONGER_STORE = Sys.getenv("DATAMONGER_POST_STORE"))
+
+julia_status <- system2(
+  "julia",
+  c(
+    "--startup-file=no",
+    "--project=.",
+    "-e",
+    shQuote(
+      "using Pkg; Pkg.instantiate(; allow_autoprecomp=false); using Datamonger"
+    )
+  )
+)
+if (julia_status != 0L) {
+  stop("Could not instantiate the post's Julia environment")
+}
+
+# Run Julia in a separate process. The examples do not share state with R.
+knitr::knit_engines$set(
+  julia = function(options) {
+    options$engine.opts <- "--startup-file=no --project=. -e"
+    options$message <- FALSE
+    knitr::knit_engines$get("sh")(options)
+  }
+)
+```
 
 If you download Gisette from LIBSVM, the file called `test` contains the
 original challenge's validation set. Gisette was put together for a contest in
@@ -64,16 +96,20 @@ Here I'll use the original challenge feature values. In the reference below,
 ::: {.panel-tabset}
 ### Julia
 
-```julia
+```{julia}
+#| label: gisette-load-julia
+
 using Datamonger
 
 gisette = fetch_data("datamonger:guyon2004-gisette@2")
-size(gisette["train"].features)
+println(size(gisette["train"].features))
 ```
 
 ### R
 
-```r
+```{r}
+#| label: gisette-load-r
+
 library(datamonger)
 
 gisette <- fetch_data("datamonger:guyon2004-gisette@2")
@@ -82,7 +118,9 @@ dim(gisette[["train"]]$features)
 
 ### Python
 
-```python
+```{python}
+#| label: gisette-load-python
+
 from datamonger import fetch_data
 
 gisette = fetch_data("datamonger:guyon2004-gisette@2")
@@ -128,21 +166,29 @@ get the hash of the decoded Gisette splits.
 ::: {.panel-tabset}
 ### Julia
 
-```julia
+```{julia}
+#| label: gisette-hash-julia
+
+using Datamonger
+
 result = fetch_data("datamonger:guyon2004-gisette@2"; return_info = true)
-result.info.canonical_digest
+println(result.info.canonical_digest)
 ```
 
 ### R
 
-```r
+```{r}
+#| label: gisette-hash-r
+
 result <- fetch_data("datamonger:guyon2004-gisette@2", return_info = TRUE)
 result$info$canonical_digest
 ```
 
 ### Python
 
-```python
+```{python}
+#| label: gisette-hash-python
+
 result = fetch_data("datamonger:guyon2004-gisette@2", return_info=True)
 print(result.info.canonical_digest)
 ```

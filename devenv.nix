@@ -72,6 +72,93 @@ let
     pythonImportsCheck = [ "eunoia" ];
   };
 
+  datamongerR = pkgs.rPackages.buildRPackage {
+    pname = "datamonger";
+    version = "0.3.1";
+    src = pkgs.fetchurl {
+      urls = [
+        "https://cran.r-project.org/src/contrib/datamonger_0.3.1.tar.gz"
+        "https://cran.r-project.org/src/contrib/Archive/datamonger/datamonger_0.3.1.tar.gz"
+      ];
+      hash = "sha256-eQEEitKKVdKE0TpSq7DC7eUscSOXSyJQqFS5w5T0Orc=";
+    };
+    nativeBuildInputs = [
+      pkgs.cargo
+      pkgs.rustc
+      pkgs.xz
+    ];
+    propagatedBuildInputs = with pkgs.rPackages; [
+      curl
+      digest
+      filelock
+      jsonlite
+      Matrix
+    ];
+    postPatch = "patchShebangs configure";
+  };
+
+  portalocker = pkgs.python3.pkgs.buildPythonPackage {
+    pname = "portalocker";
+    version = "4.4.2";
+    format = "wheel";
+    src = pkgs.fetchurl {
+      url = "https://files.pythonhosted.org/packages/e8/43/bca094221a0f9f592fe1e982d090a92075aa302ecaa92c94cc6268a39b2c/portalocker-4.4.2-py3-none-any.whl";
+      sha256 = "e661b91af34fc1806740f8e0e42990fe55cd85cbae55675ac48a400a9656a51b";
+    };
+  };
+
+  datamongerPython = pkgs.python3.pkgs.buildPythonPackage {
+    pname = "datamonger";
+    version = "0.9.0";
+    format = "wheel";
+    src = pkgs.fetchurl {
+      url = "https://files.pythonhosted.org/packages/1a/3d/450869b2e033731c18b53f3ef0e82ac20a75e051d2afd5d54dcdcf1e7b58/datamonger-0.9.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl";
+      hash = "sha256-b4hy6uiUuzBmPmaOdWPU+GIcE05WXjy0vVRIFEHnNG0=";
+    };
+    nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+    buildInputs = [ pkgs.stdenv.cc.cc.lib ];
+    propagatedBuildInputs = with pkgs.python3.pkgs; [
+      numpy
+      pandas
+      platformdirs
+      portalocker
+      scipy
+    ];
+    pythonImportsCheck = [ "datamonger" ];
+  };
+
+  gisetteSelector = builtins.fromJSON (
+    builtins.readFile ./blog/2026-12-15-datamonger/.datamonger/selector.json
+  );
+  gisetteFiles = {
+    "train.libsvm.gz" = "efa1e30eb422958d38696f6e7ac8683f17d2153402a78a4a43a512191a9c2816";
+    "validation.libsvm.gz" = "5b68b03f81f1ecb5d13822337d66a603633dde7d32b53c40ef110fd7d7fbb357";
+    "test-features.csv.gz" = "7b1de06c6b8af4cd1fe02c305e115db65381b8c0fb4219d2e97637095a4dbe4a";
+  };
+  gisetteObjects = [
+    {
+      name = "store-v1/indexes/sha256/${gisetteSelector.index_sha256}";
+      path = pkgs.fetchurl {
+        url = gisetteSelector.index_url;
+        sha256 = gisetteSelector.index_sha256;
+      };
+    }
+  ]
+  ++ pkgs.lib.mapAttrsToList (file: sha256: {
+    name = "store-v1/artifacts/sha256/${sha256}";
+    path = pkgs.fetchurl {
+      name = file;
+      url = "https://zenodo.org/api/records/23508592/files/${file}/content";
+      inherit sha256;
+    };
+  }) gisetteFiles;
+  # Datamonger's portable store requires regular files.
+  gisetteStore = pkgs.runCommand "datamonger-gisette-store" { } (
+    pkgs.lib.concatMapStringsSep "\n" (
+      { name, path }: ''install -Dm444 "${path}" "$out/${name}"''
+    ) gisetteObjects
+  );
+
   sortedl1 = (
     pkgs.python3.pkgs.buildPythonPackage rec {
       pname = "sortedl1";
@@ -124,6 +211,7 @@ let
     ps.requests
     sortedl1
     eunoia
+    datamongerPython
   ]);
 in
 {
@@ -185,6 +273,7 @@ in
   # any auto-discovery, so the eulerr/eunoia blog post renders against the env
   # that actually has eunoia installed.
   env.RETICULATE_PYTHON = "${pythonEnv}/bin/python";
+  env.DATAMONGER_POST_STORE = "${gisetteStore}";
 
   languages = {
     r = {
@@ -205,7 +294,10 @@ in
               JuliaCall
               magick
             ])
-            ++ [ eulerr ];
+            ++ [
+              eulerr
+              datamongerR
+            ];
         }
       );
     };

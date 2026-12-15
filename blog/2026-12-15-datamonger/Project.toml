@@ -1,0 +1,5 @@
+[deps]
+Datamonger = "a7f4b99c-7f87-4b72-95c8-7b1278d74f24"
+
+[compat]
+Datamonger = "=0.2.0"
