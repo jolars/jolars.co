@@ -1,5 +1,5 @@
 ---
-title: "Datamonger: Getting the Same Data Twice"
+title: "Introducing Datamonger"
 description: >
   Datamonger retrieves and verifies research data in Julia, R, and Python.
   Gisette shows why it matters which version of a dataset you use.
