@@ -1,0 +1,156 @@
+---
+title: "Datamonger: Getting the Same Data Twice"
+description: >
+  Datamonger retrieves and verifies research data in Julia, R, and Python.
+  Gisette shows why it matters which version of a dataset you use.
+date: 2026-12-15
+draft: true
+categories:
+  - software
+  - julia
+  - r
+  - python
+  - reproducibility
+image: ../../software/datamonger/logo.png
+image-alt: A datamonger carrying a box of data
+---
+
+If you download Gisette from LIBSVM, the file called `test` contains the
+original challenge's validation set. Gisette was put together for a contest in
+which the job was to tell handwritten fours from nines. The organizers released
+the training and validation labels and kept the test labels to themselves. The
+LIBSVM edition also rescales the features. For 16 features that were constant in
+training and varied in validation, the scaling even uses the ranges from the
+validation rows. You can see both versions in the catalog under [original
+challenge feature
+values](https://datamonger.dev/datasets/datamonger/guyon2004-gisette/2) and
+[LIBSVM's scaled edition](https://datamonger.dev/datasets/libsvm/gisette/1).
+
+A dataset name, then, can leave quite a bit to figure out. I've been working on
+Datamonger, a package that lets you put the source and version in the same line
+of code that loads the data. Datamonger downloads and verifies the files and
+gives you data frames or sparse matrices in Julia, R, and Python.
+
+## Loading Gisette
+
+Install the package for your language if you haven't already.
+
+::: {.panel-tabset}
+### Julia
+
+```julia
+using Pkg
+
+Pkg.add("Datamonger")
+```
+
+### R
+
+```r
+install.packages("datamonger")
+```
+
+### Python
+
+```sh
+python -m pip install datamonger
+```
+:::
+
+Here I'll use the original challenge feature values. In the reference below,
+`datamonger` is the source (the collection of datasets curated for the package),
+`guyon2004-gisette` is the name, and `@2` selects version 2 of the record.
+
+::: {.panel-tabset}
+### Julia
+
+```julia
+using Datamonger
+
+gisette = fetch_data("datamonger:guyon2004-gisette@2")
+size(gisette["train"].features)
+```
+
+### R
+
+```r
+library(datamonger)
+
+gisette <- fetch_data("datamonger:guyon2004-gisette@2")
+dim(gisette[["train"]]$features)
+```
+
+### Python
+
+```python
+from datamonger import fetch_data
+
+gisette = fetch_data("datamonger:guyon2004-gisette@2")
+print(gisette["train"].features.shape)
+```
+:::
+
+In each language the training matrix has 6,000 rows and 5,000 columns. The
+`train` and `validation` splits each contain a sparse feature matrix and a
+response vector, and `test` contains a data frame of the 6,500 unlabeled rows.
+The first fetch downloads about 25 MiB. Once the files are cached, you can fetch
+the same dataset on that machine with the `offline` option.
+
+## Checking the Files and the Values
+
+Datamonger checks the SHA-256 hash of each file against the registry record
+before it decodes the data. The three clients share a Rust decoder, and they
+also check the dimensions and hash the decoded values. The hash is based on the
+entries and their positions, so it comes out the same whether you work with the
+sparse training matrix in Python or in Julia.
+
+Gisette is also a good example of why there are two checks. Version 1 of the
+Datamonger record returned the validation rows under `test` and left the
+unlabeled rows out of its result. Version 2 uses the same source files but
+returns all three splits under their original names. The file hashes are the
+same for both versions. The decoded hash reflects the splits you actually get
+back. The change is documented in the [Gisette curation
+notes](https://github.com/jolars/datamonger/blob/main/curation/guyon2004-gisette/2/README.md).
+
+## Running It Again
+
+The `@2` above fixes the dataset version within the registry. To fix the
+registry itself, save a selector as `.datamonger/selector.json` in your project.
+It records the registry release, the URL of its index, and the index's SHA-256
+hash. The clients look for that file when you run your analysis from the project
+directory. For this example you can use the [selector for registry release
+1.12.0](https://raw.githubusercontent.com/jolars/datamonger/refs/tags/registry-v1.12.0/registry/releases/1.12.0/selector.json).
+
+You can keep a record of the checks alongside your results by asking
+`fetch_data()` to return the metadata with the data. For instance, here's how to
+get the hash of the decoded Gisette splits.
+
+::: {.panel-tabset}
+### Julia
+
+```julia
+result = fetch_data("datamonger:guyon2004-gisette@2"; return_info = true)
+result.info.canonical_digest
+```
+
+### R
+
+```r
+result <- fetch_data("datamonger:guyon2004-gisette@2", return_info = TRUE)
+result$info$canonical_digest
+```
+
+### Python
+
+```python
+result = fetch_data("datamonger:guyon2004-gisette@2", return_info=True)
+print(result.info.canonical_digest)
+```
+:::
+
+You can browse what's available with `list_data()` or in the [dataset
+catalog](https://datamonger.dev/datasets/). `data_info()` gives you the record
+for a particular version, and `cite_data()` gives you its citations. Both work
+without downloading the data files. If you use another language, you can also
+retrieve the verified files or export the decoded data with the [command-line
+tool](https://datamonger.dev/cli-reference).
