@@ -22,15 +22,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - uses: cachix/install-nix-action@v32
-        with:
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
-          extra_nix_config: |
-            extra-substituters = https://devenv.cachix.org
-            extra-trusted-public-keys = devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw=
-
-      - name: Install devenv
-        run: nix profile install --accept-flake-config nixpkgs#devenv
+      - uses: jolars/setup-devenv@v1
 
       # Restore mtimes so Quarto's freeze cache stays valid: freeze keys off
       # source timestamps, and a fresh checkout would otherwise look "newer"
